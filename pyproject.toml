@@ -1,0 +1,22 @@
+[project]
+name = "infer"
+version = "0.1.0"
+description = "LLM inference engine for Qwen2.5 written from scratch in PyTorch"
+requires-python = ">=3.11"
+dependencies = []
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[dependency-groups]
+dev = [
+    "ruff>=0.17.7",
+]
