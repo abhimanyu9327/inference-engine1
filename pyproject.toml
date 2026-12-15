@@ -7,6 +7,7 @@ dependencies = [
     "huggingface-hub>=2.7.0",
     "safetensors>=0.8.0",
     "torch>=2.15.0",
+    "transformers>=5.27.1",
 ]
 
 [build-system]
@@ -22,5 +23,6 @@ select = ["E", "F", "I", "UP", "B", "SIM"]
 
 [dependency-groups]
 dev = [
+    "pytest>=9.2.0",
     "ruff>=0.17.7",
 ]
