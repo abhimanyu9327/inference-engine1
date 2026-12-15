@@ -22,7 +22,9 @@ def test_rope_matches_hf():
 
     cos, sin = rope_cos_sin(positions, head_dim, theta, q.dtype)
     config = Qwen2Config(
-        hidden_size=num_heads * head_dim, num_attention_heads=num_heads, rope_theta=theta
+        hidden_size=num_heads * head_dim,
+        num_attention_heads=num_heads,
+        rope_parameters={"rope_type": "default", "rope_theta": theta},
     )
     ref_cos, ref_sin = modeling_qwen2.Qwen2RotaryEmbedding(config)(q, positions[None])
     # HF works on [batch, heads, seq, head_dim]; ours is [seq, heads, head_dim].
