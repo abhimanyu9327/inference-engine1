@@ -33,3 +33,12 @@ def test_rope_matches_hf():
     )
     torch.testing.assert_close(apply_rope(q, cos, sin), ref_q[0].transpose(0, 1))
     torch.testing.assert_close(apply_rope(k, cos, sin), ref_k[0].transpose(0, 1))
+
+
+@torch.inference_mode()
+def test_logits_match_hf(model, hf_logits, prompt_ids):
+    for ids, expected in zip(prompt_ids, hf_logits, strict=True):
+        ids = torch.tensor(ids)
+        torch.testing.assert_close(
+            model(ids, torch.arange(len(ids))), expected, atol=1e-4, rtol=1e-4
+        )
