@@ -11,6 +11,13 @@ def test_greedy_matches_hf_generate(model, tokenizer, hf_reference, prompt_ids, 
         assert generate(model, tokenizer, ids, params).token_ids == expected
 
 
+def test_no_cache_matches_cache(model, tokenizer, prompt_ids):
+    params = SamplingParams(temperature=0, max_tokens=12)
+    cached = generate(model, tokenizer, prompt_ids[0], params)
+    uncached = generate(model, tokenizer, prompt_ids[0], params, use_cache=False)
+    assert cached.token_ids == uncached.token_ids
+
+
 def test_stops_at_eos(model, tokenizer):
     messages = [{"role": "user", "content": "Reply with only the word yes."}]
     ids = tokenizer.apply_chat_template(

@@ -3,6 +3,7 @@ import torch.nn.functional as F
 from torch import Tensor, nn
 
 from infer.config import ModelConfig
+from infer.kv_cache import KVCache
 
 
 class RMSNorm(nn.Module):
@@ -37,9 +38,11 @@ def apply_rope(x: Tensor, cos: Tensor, sin: Tensor) -> Tensor:
 
 
 class Attention(nn.Module):
-    def __init__(self, config: ModelConfig):
+    def __init__(self, config: ModelConfig, layer_idx: int):
         super().__init__()
+        self.layer_idx = layer_idx
         self.num_heads = config.num_heads
+
         self.num_kv_heads = config.num_kv_heads
         self.head_dim = config.head_dim
         q_dim = config.num_heads * config.head_dim
@@ -49,13 +52,18 @@ class Attention(nn.Module):
         self.v_proj = nn.Linear(config.hidden_size, kv_dim, bias=True)
         self.o_proj = nn.Linear(q_dim, config.hidden_size, bias=False)
 
-    def forward(self, x: Tensor, cos: Tensor, sin: Tensor, mask: Tensor) -> Tensor:
+    def forward(
+        self, x: Tensor, cos: Tensor, sin: Tensor, mask: Tensor, cache: KVCache | None
+    ) -> Tensor:
         n = x.shape[0]
         q = self.q_proj(x).view(n, self.num_heads, self.head_dim)
         k = self.k_proj(x).view(n, self.num_kv_heads, self.head_dim)
         v = self.v_proj(x).view(n, self.num_kv_heads, self.head_dim)
         q = apply_rope(q, cos, sin)
         k = apply_rope(k, cos, sin)
+        if cache is not None:
+            # Store this step's keys/values and attend over everything cached so far.
+            k, v = cache.update(self.layer_idx, k, v)
 
         # Grouped-query attention: each K/V head is shared by num_heads // num_kv_heads query heads.
         group = self.num_heads // self.num_kv_heads
@@ -80,15 +88,17 @@ class MLP(nn.Module):
 
 
 class DecoderLayer(nn.Module):
-    def __init__(self, config: ModelConfig):
+    def __init__(self, config: ModelConfig, layer_idx: int):
         super().__init__()
         self.input_layernorm = RMSNorm(config.hidden_size, config.rms_norm_eps)
-        self.self_attn = Attention(config)
+        self.self_attn = Attention(config, layer_idx)
         self.post_attention_layernorm = RMSNorm(config.hidden_size, config.rms_norm_eps)
         self.mlp = MLP(config)
 
-    def forward(self, x: Tensor, cos: Tensor, sin: Tensor, mask: Tensor) -> Tensor:
-        x = x + self.self_attn(self.input_layernorm(x), cos, sin, mask)
+    def forward(
+        self, x: Tensor, cos: Tensor, sin: Tensor, mask: Tensor, cache: KVCache | None
+    ) -> Tensor:
+        x = x + self.self_attn(self.input_layernorm(x), cos, sin, mask, cache)
         return x + self.mlp(self.post_attention_layernorm(x))
 
 
@@ -97,7 +107,7 @@ class Transformer(nn.Module):
         super().__init__()
         self.config = config
         self.embed_tokens = nn.Embedding(config.vocab_size, config.hidden_size)
-        self.layers = nn.ModuleList(DecoderLayer(config) for _ in range(config.num_layers))
+        self.layers = nn.ModuleList(DecoderLayer(config, i) for i in range(config.num_layers))
         self.norm = RMSNorm(config.hidden_size, config.rms_norm_eps)
         self.lm_head = (
             None
@@ -106,16 +116,23 @@ class Transformer(nn.Module):
         )
 
     def forward(
-        self, input_ids: Tensor, positions: Tensor, logits_at: Tensor | None = None
+        self,
+        input_ids: Tensor,
+        positions: Tensor,
+        logits_at: Tensor | None = None,
+        cache: KVCache | None = None,
     ) -> Tensor:
-
         x = self.embed_tokens(input_ids)
         cos, sin = rope_cos_sin(positions, self.config.head_dim, self.config.rope_theta, x.dtype)
-        # mask[i, j] is True when token i may attend to token j: only itself and earlier tokens.
-        mask = positions[None, :] <= positions[:, None]
+        if cache is None:
+            # mask[i, j] is True when token i may attend to token j: only itself and earlier tokens.
+            mask = positions[None, :] <= positions[:, None]
+        else:
+            mask = cache.begin_forward(positions)
 
         for layer in self.layers:
-            x = layer(x, cos, sin, mask)
+            x = layer(x, cos, sin, mask, cache)
+
         if logits_at is not None:
             # Only these rows need logits; skipping the rest saves most of the 151936-wide matmul.
             x = x[logits_at]

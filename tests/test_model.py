@@ -2,6 +2,7 @@ import torch
 from transformers import Qwen2Config
 from transformers.models.qwen2 import modeling_qwen2
 
+from infer.kv_cache import KVCache
 from infer.model import RMSNorm, apply_rope, rope_cos_sin
 
 
@@ -42,3 +43,17 @@ def test_logits_match_hf(model, hf_reference, prompt_ids):
         torch.testing.assert_close(
             model(ids, torch.arange(len(ids))), expected, atol=1e-4, rtol=1e-4
         )
+
+
+@torch.inference_mode()
+def test_cached_decode_matches_full_forward(model, prompt_ids):
+    ids = torch.tensor(prompt_ids[1])
+    full = model(ids, torch.arange(len(ids)))
+
+    # Prefill part of the prompt, then feed the rest one token at a time, like generation does.
+    cache = KVCache(model.config, len(ids), torch.float32, ids.device)
+    split = 6
+    rows = [model(ids[:split], torch.arange(split), cache=cache)]
+    for pos in range(split, len(ids)):
+        rows.append(model(ids[pos : pos + 1], torch.tensor([pos]), cache=cache))
+    torch.testing.assert_close(torch.cat(rows), full, atol=1e-4, rtol=1e-4)
