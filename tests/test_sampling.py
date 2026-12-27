@@ -41,8 +41,8 @@ def hf_probs(logits, history, params):
         (SamplingParams(temperature=1.3, top_k=100, top_p=0.8, repetition_penalty=1.2), False),
     ],
 )
-def test_probs_match_hf(hf_logits, prompt_ids, params, use_history):
-    logits = hf_logits[2][-1]
+def test_probs_match_hf(hf_reference, prompt_ids, params, use_history):
+    logits = hf_reference["logits"][2][-1]
     # The prompt counts as history and has tokens with both positive and negative logits.
     history = prompt_ids[2] if use_history else []
     ours = probs_from_logits(
@@ -52,8 +52,8 @@ def test_probs_match_hf(hf_logits, prompt_ids, params, use_history):
     torch.testing.assert_close(ours.log(), hf_probs(logits, history, params).log())
 
 
-def test_same_seed_gives_same_tokens(hf_logits):
-    logits, params = hf_logits[2][-1], SamplingParams(seed=7)
+def test_same_seed_gives_same_tokens(hf_reference):
+    logits, params = hf_reference["logits"][2][-1], SamplingParams(seed=7)
 
     def draw(seed):
         generator = make_generator(seed)
@@ -70,6 +70,7 @@ def test_invalid_params_are_rejected():
         dict(top_p=0.0),
         dict(top_p=1.5),
         dict(repetition_penalty=0.0),
+        dict(max_tokens=0),
     ]:
         with pytest.raises(ValueError):
             SamplingParams(**bad)

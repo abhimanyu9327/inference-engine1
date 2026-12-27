@@ -3,6 +3,7 @@ from pathlib import Path
 import torch
 from huggingface_hub import snapshot_download
 from safetensors import safe_open
+from transformers import AutoTokenizer, PreTrainedTokenizerBase
 
 from infer.config import ModelConfig
 from infer.model import Transformer
@@ -35,3 +36,7 @@ def load_model(
         model = Transformer(config)
     model.load_state_dict(load_state_dict(model_dir, dtype, device), strict=True, assign=True)
     return model.eval()
+
+
+def load_tokenizer(model_dir: Path) -> PreTrainedTokenizerBase:
+    return AutoTokenizer.from_pretrained(model_dir)

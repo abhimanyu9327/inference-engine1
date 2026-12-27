@@ -105,7 +105,10 @@ class Transformer(nn.Module):
             else nn.Linear(config.hidden_size, config.vocab_size, bias=False)
         )
 
-    def forward(self, input_ids: Tensor, positions: Tensor) -> Tensor:
+    def forward(
+        self, input_ids: Tensor, positions: Tensor, logits_at: Tensor | None = None
+    ) -> Tensor:
+
         x = self.embed_tokens(input_ids)
         cos, sin = rope_cos_sin(positions, self.config.head_dim, self.config.rope_theta, x.dtype)
         # mask[i, j] is True when token i may attend to token j: only itself and earlier tokens.
@@ -113,7 +116,9 @@ class Transformer(nn.Module):
 
         for layer in self.layers:
             x = layer(x, cos, sin, mask)
-
+        if logits_at is not None:
+            # Only these rows need logits; skipping the rest saves most of the 151936-wide matmul.
+            x = x[logits_at]
         x = self.norm(x)
         # Tied embeddings: the output layer reuses the input embedding matrix.
         weight = self.embed_tokens.weight if self.lm_head is None else self.lm_head.weight

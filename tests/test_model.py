@@ -36,8 +36,8 @@ def test_rope_matches_hf():
 
 
 @torch.inference_mode()
-def test_logits_match_hf(model, hf_logits, prompt_ids):
-    for ids, expected in zip(prompt_ids, hf_logits, strict=True):
+def test_logits_match_hf(model, hf_reference, prompt_ids):
+    for ids, expected in zip(prompt_ids, hf_reference["logits"], strict=True):
         ids = torch.tensor(ids)
         torch.testing.assert_close(
             model(ids, torch.arange(len(ids))), expected, atol=1e-4, rtol=1e-4
