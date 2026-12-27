@@ -12,13 +12,13 @@ from infer.loader import load_model, load_tokenizer, resolve_model_dir
 from infer.sampling import SamplingParams
 
 
-def time_runs(model, tokenizer, prompt_ids, max_tokens, repeats):
+def time_runs(model, tokenizer, prompt_ids, max_tokens, repeats, use_cache):
     # ignore_eos makes every run produce exactly max_tokens, so runs are comparable.
     params = SamplingParams(temperature=0, max_tokens=max_tokens, ignore_eos=True)
     times = []
     for _ in range(repeats):
         start = time.perf_counter()
-        generate(model, tokenizer, prompt_ids, params)
+        generate(model, tokenizer, prompt_ids, params, use_cache)
         times.append(time.perf_counter() - start)
     return times
 
@@ -37,6 +37,7 @@ def main():
     parser.add_argument("--prompt-lens", type=int, nargs="+", default=[128, 512, 1024])
     parser.add_argument("--new-tokens", type=int, default=128)
     parser.add_argument("--repeats", type=int, default=5)
+    parser.add_argument("--no-cache", action="store_true")
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
 
@@ -47,13 +48,14 @@ def main():
     rng = torch.Generator().manual_seed(0)
 
     # The first CUDA calls pay one-off costs (kernel loading, allocator growth).
-    time_runs(model, tokenizer, [1, 2, 3, 4], 8, 2)
+    use_cache = not args.no_cache
+    time_runs(model, tokenizer, [1, 2, 3, 4], 8, 2, use_cache)
 
     rows = []
     for prompt_len in args.prompt_lens:
         prompt_ids = torch.randint(0, 150_000, (prompt_len,), generator=rng).tolist()
-        first = time_runs(model, tokenizer, prompt_ids, 1, args.repeats)
-        full = time_runs(model, tokenizer, prompt_ids, args.new_tokens, args.repeats)
+        first = time_runs(model, tokenizer, prompt_ids, 1, args.repeats, use_cache)
+        full = time_runs(model, tokenizer, prompt_ids, args.new_tokens, args.repeats, use_cache)
         ttft = statistics.median(first)
         # Time per output token after the first one.
         tpot = (statistics.median(full) - ttft) / (args.new_tokens - 1)
@@ -77,6 +79,7 @@ def main():
         "device": torch.cuda.get_device_name() if args.device == "cuda" else args.device,
         "torch": torch.__version__,
         "dtype": args.dtype,
+        "use_cache": use_cache,
         "new_tokens": args.new_tokens,
         "repeats": args.repeats,
         "rows": rows,
