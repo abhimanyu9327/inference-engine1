@@ -1,0 +1,50 @@
+{
+  "commit": "510df29",
+  "device": "Tesla T4",
+  "torch": "2.11.0+cu130",
+  "dtype": "float16",
+  "use_cache": true,
+  "new_tokens": 128,
+  "repeats": 5,
+  "rows": [
+    {
+      "prompt_len": 128,
+      "ttft_ms": 29.6,
+      "tpot_ms": 27.8,
+      "decode_tok_s": 36.0,
+      "total_s": [
+        3.641,
+        3.541,
+        3.542,
+        3.665,
+        3.561
+      ]
+    },
+    {
+      "prompt_len": 512,
+      "ttft_ms": 51.6,
+      "tpot_ms": 28.05,
+      "decode_tok_s": 35.6,
+      "total_s": [
+        3.614,
+        3.632,
+        3.605,
+        3.601,
+        3.669
+      ]
+    },
+    {
+      "prompt_len": 1024,
+      "ttft_ms": 147.0,
+      "tpot_ms": 28.2,
+      "decode_tok_s": 35.5,
+      "total_s": [
+        3.782,
+        3.755,
+        3.721,
+        3.717,
+        3.728
+      ]
+    }
+  ]
+}
