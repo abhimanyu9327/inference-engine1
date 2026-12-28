@@ -10,6 +10,9 @@ dependencies = [
     "transformers>=5.27.1",
 ]
 
+[project.scripts]
+infer = "infer.cli:main"
+
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
