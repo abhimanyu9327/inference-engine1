@@ -15,9 +15,18 @@ class GenerationOutput:
     finish_reason: str
 
 
-def find_stop(text: str, stop: tuple[str, ...]) -> int:
-    hits = [i for i in (text.find(s) for s in stop) if i >= 0]
-    return min(hits, default=-1)
+def check_stop(
+    output_ids: list[int], text: str, params: SamplingParams, eos_token_ids: tuple[int, ...]
+) -> tuple[str | None, str]:
+    """Return (finish_reason, text), with the text cut before a stop string if one appeared."""
+    cut = min((i for i in (text.find(s) for s in params.stop) if i >= 0), default=-1)
+    if cut >= 0:
+        return "stop", text[:cut]
+    if output_ids[-1] in eos_token_ids and not params.ignore_eos:
+        return "stop", text
+    if len(output_ids) == params.max_tokens:
+        return "length", text
+    return None, text
 
 
 @torch.inference_mode()
@@ -55,10 +64,6 @@ def generate(
             start = len(tokens) - 1
 
         text = tokenizer.decode(output, skip_special_tokens=True)
-        cut = find_stop(text, params.stop)
-        if cut >= 0:
-            return GenerationOutput(output, text[:cut], "stop")
-        if token in model.config.eos_token_ids and not params.ignore_eos:
-            return GenerationOutput(output, text, "stop")
-        if len(output) == params.max_tokens:
-            return GenerationOutput(output, text, "length")
+        reason, text = check_stop(output, text, params, model.config.eos_token_ids)
+        if reason is not None:
+            return GenerationOutput(output, text, reason)

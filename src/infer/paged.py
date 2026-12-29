@@ -17,6 +17,7 @@ class PagedKVCache:
         device: torch.device,
     ):
         self.block_size = block_size
+        self.num_blocks = num_blocks
         self.free_blocks = deque(range(num_blocks))
         # One pool of slots shared by all sequences. Slot s belongs to block s // block_size.
         shape = (config.num_layers, num_blocks * block_size, config.num_kv_heads, config.head_dim)
