@@ -1,5 +1,5 @@
 {
-  "commit": "e71b3c9",
+  "commit": "f07ab43",
   "device": "Tesla T4",
   "torch": "2.11.0+cu130",
   "dtype": "float16",
@@ -11,132 +11,132 @@
       "prompt_len": 128,
       "name": "sequential generate()",
       "max_num_seqs": null,
-      "tokens_per_s": 36.1,
+      "tokens_per_s": 35.6,
       "total_s": [
-        57.595,
-        56.715,
-        56.164
+        57.999,
+        57.573,
+        57.363
       ]
     },
     {
       "prompt_len": 128,
       "name": "engine, max_num_seqs=1",
       "max_num_seqs": 1,
-      "tokens_per_s": 34.7,
+      "tokens_per_s": 33.7,
       "total_s": [
-        59.047,
-        59.068,
-        59.228
+        60.86,
+        60.776,
+        60.947
       ]
     },
     {
       "prompt_len": 128,
       "name": "engine, max_num_seqs=4",
       "max_num_seqs": 4,
-      "tokens_per_s": 132.4,
+      "tokens_per_s": 130.8,
       "total_s": [
-        15.434,
-        15.473,
-        15.484
+        15.655,
+        15.624,
+        15.708
       ]
     },
     {
       "prompt_len": 128,
       "name": "engine, max_num_seqs=16",
       "max_num_seqs": 16,
-      "tokens_per_s": 418.1,
+      "tokens_per_s": 480.0,
       "total_s": [
-        4.913,
-        4.885,
-        4.898
+        4.267,
+        4.335,
+        4.221
       ]
     },
     {
       "prompt_len": 512,
       "name": "sequential generate()",
       "max_num_seqs": null,
-      "tokens_per_s": 35.9,
+      "tokens_per_s": 35.8,
       "total_s": [
-        56.942,
-        56.988,
-        57.058
+        57.185,
+        57.172,
+        56.99
       ]
     },
     {
       "prompt_len": 512,
       "name": "engine, max_num_seqs=1",
       "max_num_seqs": 1,
-      "tokens_per_s": 34.2,
+      "tokens_per_s": 33.6,
       "total_s": [
-        59.768,
-        59.807,
-        59.857
+        61.007,
+        60.755,
+        60.923
       ]
     },
     {
       "prompt_len": 512,
       "name": "engine, max_num_seqs=4",
       "max_num_seqs": 4,
-      "tokens_per_s": 117.8,
+      "tokens_per_s": 125.5,
       "total_s": [
-        17.358,
-        17.482,
-        17.381
+        16.315,
+        16.417,
+        16.296
       ]
     },
     {
       "prompt_len": 512,
       "name": "engine, max_num_seqs=16",
       "max_num_seqs": 16,
-      "tokens_per_s": 143.6,
+      "tokens_per_s": 358.3,
       "total_s": [
-        14.263,
-        14.263,
-        14.479
+        5.733,
+        5.715,
+        5.706
       ]
     },
     {
       "prompt_len": 1024,
       "name": "sequential generate()",
       "max_num_seqs": null,
-      "tokens_per_s": 34.7,
+      "tokens_per_s": 34.8,
       "total_s": [
-        59.001,
-        58.939,
-        58.84
+        58.56,
+        59.193,
+        58.861
       ]
     },
     {
       "prompt_len": 1024,
       "name": "engine, max_num_seqs=1",
       "max_num_seqs": 1,
-      "tokens_per_s": 33.4,
+      "tokens_per_s": 32.7,
       "total_s": [
-        61.27,
-        61.314,
-        61.342
+        62.483,
+        62.673,
+        62.753
       ]
     },
     {
       "prompt_len": 1024,
       "name": "engine, max_num_seqs=4",
       "max_num_seqs": 4,
-      "tokens_per_s": 91.4,
+      "tokens_per_s": 113.5,
       "total_s": [
-        22.252,
-        22.404,
-        22.427
+        18.037,
+        18.042,
+        18.143
       ]
     },
     {
       "prompt_len": 1024,
       "name": "engine, max_num_seqs=16",
       "max_num_seqs": 16,
-      "tokens_per_s": 60.5,
+      "tokens_per_s": 202.1,
       "total_s": [
-        33.853,
-        33.833,
-        33.841
+        10.135,
+        10.12,
+        10.135
       ]
     }
   ],
@@ -177,17 +177,17 @@
       68,
       110
     ],
-    "static_tokens_per_s": 268.9,
+    "static_tokens_per_s": 277.1,
     "static_s": [
-      16.255,
-      16.278,
-      16.097
+      15.757,
+      15.802,
+      15.774
     ],
-    "continuous_tokens_per_s": 331.1,
+    "continuous_tokens_per_s": 359.7,
     "continuous_s": [
-      13.202,
-      13.203,
-      13.248
+      12.151,
+      12.174,
+      12.15
     ]
   }
 }
