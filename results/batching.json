@@ -1,52 +1,193 @@
 {
-  "commit": "3982e7c",
+  "commit": "e71b3c9",
   "device": "Tesla T4",
   "torch": "2.11.0+cu130",
   "dtype": "float16",
   "num_requests": 16,
-  "prompt_len": 128,
   "new_tokens": 128,
   "repeats": 3,
   "rows": [
     {
+      "prompt_len": 128,
       "name": "sequential generate()",
       "max_num_seqs": null,
-      "tokens_per_s": 32.7,
+      "tokens_per_s": 36.1,
       "total_s": [
-        62.611,
-        62.555,
-        62.175
+        57.595,
+        56.715,
+        56.164
       ]
     },
     {
+      "prompt_len": 128,
       "name": "engine, max_num_seqs=1",
       "max_num_seqs": 1,
-      "tokens_per_s": 31.8,
+      "tokens_per_s": 34.7,
       "total_s": [
-        65.057,
-        64.47,
-        63.978
+        59.047,
+        59.068,
+        59.228
       ]
     },
     {
+      "prompt_len": 128,
       "name": "engine, max_num_seqs=4",
       "max_num_seqs": 4,
-      "tokens_per_s": 122.3,
+      "tokens_per_s": 132.4,
       "total_s": [
-        16.75,
-        16.785,
-        16.607
+        15.434,
+        15.473,
+        15.484
       ]
     },
     {
+      "prompt_len": 128,
       "name": "engine, max_num_seqs=16",
       "max_num_seqs": 16,
-      "tokens_per_s": 397.4,
+      "tokens_per_s": 418.1,
       "total_s": [
-        5.153,
-        5.107,
-        5.154
+        4.913,
+        4.885,
+        4.898
+      ]
+    },
+    {
+      "prompt_len": 512,
+      "name": "sequential generate()",
+      "max_num_seqs": null,
+      "tokens_per_s": 35.9,
+      "total_s": [
+        56.942,
+        56.988,
+        57.058
+      ]
+    },
+    {
+      "prompt_len": 512,
+      "name": "engine, max_num_seqs=1",
+      "max_num_seqs": 1,
+      "tokens_per_s": 34.2,
+      "total_s": [
+        59.768,
+        59.807,
+        59.857
+      ]
+    },
+    {
+      "prompt_len": 512,
+      "name": "engine, max_num_seqs=4",
+      "max_num_seqs": 4,
+      "tokens_per_s": 117.8,
+      "total_s": [
+        17.358,
+        17.482,
+        17.381
+      ]
+    },
+    {
+      "prompt_len": 512,
+      "name": "engine, max_num_seqs=16",
+      "max_num_seqs": 16,
+      "tokens_per_s": 143.6,
+      "total_s": [
+        14.263,
+        14.263,
+        14.479
+      ]
+    },
+    {
+      "prompt_len": 1024,
+      "name": "sequential generate()",
+      "max_num_seqs": null,
+      "tokens_per_s": 34.7,
+      "total_s": [
+        59.001,
+        58.939,
+        58.84
+      ]
+    },
+    {
+      "prompt_len": 1024,
+      "name": "engine, max_num_seqs=1",
+      "max_num_seqs": 1,
+      "tokens_per_s": 33.4,
+      "total_s": [
+        61.27,
+        61.314,
+        61.342
+      ]
+    },
+    {
+      "prompt_len": 1024,
+      "name": "engine, max_num_seqs=4",
+      "max_num_seqs": 4,
+      "tokens_per_s": 91.4,
+      "total_s": [
+        22.252,
+        22.404,
+        22.427
+      ]
+    },
+    {
+      "prompt_len": 1024,
+      "name": "engine, max_num_seqs=16",
+      "max_num_seqs": 16,
+      "tokens_per_s": 60.5,
+      "total_s": [
+        33.853,
+        33.833,
+        33.841
       ]
     }
-  ]
+  ],
+  "mixed": {
+    "num_requests": 32,
+    "max_num_seqs": 16,
+    "output_lens": [
+      41,
+      204,
+      71,
+      110,
+      131,
+      123,
+      206,
+      103,
+      124,
+      53,
+      244,
+      126,
+      46,
+      144,
+      169,
+      58,
+      114,
+      103,
+      127,
+      194,
+      177,
+      206,
+      246,
+      59,
+      224,
+      230,
+      170,
+      55,
+      217,
+      118,
+      68,
+      110
+    ],
+    "static_tokens_per_s": 268.9,
+    "static_s": [
+      16.255,
+      16.278,
+      16.097
+    ],
+    "continuous_tokens_per_s": 331.1,
+    "continuous_s": [
+      13.202,
+      13.203,
+      13.248
+    ]
+  }
 }
