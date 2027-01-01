@@ -4,6 +4,7 @@ Run with: uv run --with matplotlib python benchmarks/plot.py
 """
 
 import json
+import statistics
 from pathlib import Path
 
 import matplotlib.pyplot as plt
@@ -44,18 +45,6 @@ def save(fig, name):
     plt.close(fig)
 
 
-def bar_labels(ax, bars, fmt):
-    for bar in bars:
-        ax.annotate(
-            fmt.format(bar.get_width()),
-            (bar.get_width(), bar.get_y() + bar.get_height() / 2),
-            xytext=(4, 0),
-            textcoords="offset points",
-            va="center",
-            color=TEXT,
-        )
-
-
 def kv_cache():
     off, on = load("kv_cache_off.json")["rows"], load("kv_cache_on.json")["rows"]
     lens = [r["prompt_len"] for r in off]
@@ -81,95 +70,40 @@ def kv_cache():
 
 
 def batching():
-    rows = load("batching.json")["rows"]
-    names = ["generate(), one at a time", "engine, batch 1", "engine, batch 4", "engine, batch 16"]
-    values = [r["tokens_per_s"] for r in rows]
-    fig, ax = plt.subplots(figsize=(6.4, 2.8))
-    bars = ax.barh(names[::-1], values[::-1], color=BLUE, height=0.55)
-    bar_labels(ax, bars, "{:.0f} tok/s")
-    ax.set_xlim(0, max(values) * 1.2)
-    ax.grid(axis="y", visible=False)
-    ax.set_xlabel("total tokens per second, 16 requests")
-    ax.set_title("Continuous batching: 12x throughput (T4)")
-    save(fig, "batching.png")
-
-
-def serve():
-    rows = load("serve.json")["rows"]
-    names = [f"{r['concurrency']} concurrent" for r in rows]
-    fig, axes = plt.subplots(1, 2, figsize=(7.2, 2.8))
-    panels = [
-        ("tokens_per_s", "Throughput (tok/s)", "{:.0f}"),
-        ("latency_s_p50", "Time per request, p50 (s)", "{:.2f}"),
-    ]
-    for ax, (key, title, fmt) in zip(axes, panels, strict=True):
-        values = [r[key] for r in rows]
-        bars = ax.barh(names[::-1], values[::-1], color=BLUE, height=0.55)
-        bar_labels(ax, bars, fmt)
-        ax.set_xlim(0, max(values) * 1.3)
-        ax.grid(axis="y", visible=False)
-        ax.set_title(title)
-    axes[1].set_yticklabels([])
-    fig.suptitle("HTTP server under load (T4)", x=0.02, ha="left", fontweight="bold", color=TEXT)
-    save(fig, "serve.png")
-
-
-def quant():
-    rows = load("quant.json")["rows"]
-    names = ["float32", "INT8 g128", "INT4 g128", "INT4 g32"]
-    fig, axes = plt.subplots(1, 3, figsize=(8.4, 2.8))
-    panels = [
-        ("memory_mib", "Memory (MiB)", "{:.0f}"),
-        ("perplexity", "Perplexity (lower is better)", "{:.1f}"),
-        ("tokens_per_s", "Decode speed (tok/s)", "{:.1f}"),
-    ]
-    for ax, (key, title, fmt) in zip(axes, panels, strict=True):
-        values = [r[key] for r in rows]
-        bars = ax.barh(names[::-1], values[::-1], color=BLUE, height=0.55)
-        bar_labels(ax, bars, fmt)
-        ax.set_xlim(0, max(values) * 1.35)
-        ax.grid(axis="y", visible=False)
-        ax.set_title(title, fontsize=10)
-    for ax in axes[1:]:
-        ax.set_yticklabels([])
-    fig.suptitle("Weight quantization (M3 CPU)", x=0.02, ha="left", fontweight="bold", color=TEXT)
-    save(fig, "quant.png")
-
-
-def speculative():
-    rows = load("speculative.json")["rows"]
-    ks = [0, 2, 4, 6]
-    labels = {
-        "def fibonacci(n):": "code",
-        "Write a short story about a robot.": "story",
-        "The history of the printing press": "history",
-    }
+    result = load("batching.json")
     fig, ax = plt.subplots(figsize=(6.4, 3.4))
-    ax.axhline(1.0, color=GRAY, linewidth=1, linestyle="--")
-    for row, color in zip(rows, [BLUE, ORANGE, AQUA], strict=True):
-        base = row["target_only_tokens_per_s"]
-        speedup = [1.0] + [row[f"k{k}"]["tokens_per_s"] / base for k in ks[1:]]
-        ax.plot(ks, speedup, color=color, linewidth=2, marker="o", markersize=6)
+    sizes = sorted({r["max_num_seqs"] for r in result["rows"] if r["max_num_seqs"]})
+    for prompt_len, color in zip([128, 512, 1024], [BLUE, ORANGE, AQUA], strict=True):
+        rows = [r for r in result["rows"] if r["prompt_len"] == prompt_len and r["max_num_seqs"]]
+        values = [r["tokens_per_s"] for r in rows]
+        ax.plot(range(len(sizes)), values, color=color, linewidth=2, marker="o", markersize=6)
         ax.annotate(
-            labels[row["prompt"]],
-            (ks[-1], speedup[-1]),
+            f"{prompt_len}-token prompts",
+            (len(sizes) - 1, values[-1]),
             xytext=(8, 0),
             textcoords="offset points",
             va="center",
             color=TEXT,
         )
-    ax.set_xticks(ks, ["target only", "k=2", "k=4", "k=6"])
-    ax.set_xlim(-0.3, 7)
-    ax.set_ylim(0.4, 1.15)
-    ax.set_ylabel("speed vs target only")
-    ax.set_title("Speculative decoding, 3B target + 0.5B draft (T4)")
-    save(fig, "speculative.png")
+    sequential = [r["tokens_per_s"] for r in result["rows"] if r["max_num_seqs"] is None]
+    ax.axhline(statistics.mean(sequential), color=GRAY, linewidth=1, linestyle="--")
+    ax.annotate(
+        "one request at a time",
+        (1, statistics.mean(sequential)),
+        xytext=(0, -14),
+        textcoords="offset points",
+        ha="center",
+        color=MUTED,
+    )
+    ax.set_xticks(range(len(sizes)), [f"batch {n}" for n in sizes])
+    ax.set_xlim(-0.2, len(sizes) + 0.2)
+    ax.set_ylim(0)
+    ax.set_ylabel("total tokens per second")
+    ax.set_title("Continuous batching, 16 requests of 128 new tokens (T4)")
+    save(fig, "batching.png")
 
 
 if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)
     kv_cache()
     batching()
-    serve()
-    quant()
-    speculative()
