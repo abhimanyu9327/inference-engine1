@@ -105,10 +105,17 @@ class PagedBatch:
     def attend(self, layer: int, q: Tensor, k: Tensor, v: Tensor) -> Tensor:
         self.cache.k[layer, self.write_slots] = k
         self.cache.v[layer, self.write_slots] = v
+        if len(self.groups) == 1:
+            # All sequences have the same number of new tokens, as in every step that only
+            # decodes, so the tokens are already in group order.
+            return self.group_attention(layer, q, self.groups[0])
         out = torch.empty_like(q)
         for g in self.groups:
-            keys = self.cache.k[layer, g.read_slots]
-            values = self.cache.v[layer, g.read_slots]
-            group_q = q[g.rows].view(*g.mask.shape[:2], *q.shape[1:])
-            out[g.rows] = attention(group_q, keys, values, g.mask).flatten(0, 1)
+            out[g.rows] = self.group_attention(layer, q[g.rows], g)
         return out
+
+    def group_attention(self, layer: int, q: Tensor, g: AttentionGroup) -> Tensor:
+        keys = self.cache.k[layer, g.read_slots]
+        values = self.cache.v[layer, g.read_slots]
+        q = q.view(*g.mask.shape[:2], *q.shape[1:])
+        return attention(q, keys, values, g.mask).flatten(0, 1)
