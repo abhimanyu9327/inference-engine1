@@ -30,6 +30,16 @@ def next_token_probs(logits: Tensor, params: SamplingParams, history: list[int])
     return probs_from_logits(logits, params)
 
 
+def draw(probs: Tensor, generator: torch.Generator | None) -> int:
+    """Sample one token id from probs (which need not sum to 1)."""
+    # Inverse-CDF sampling. torch.multinomial does the same job but over a 152k vocabulary it
+    # takes 1-5 ms on the CPU, several times per round.
+    cdf = probs.cumsum(0)
+    u = torch.rand(1, generator=generator) * cdf[-1]
+    # right=True: the first index with cdf > u, so a zero-probability token is never picked.
+    return int(torch.searchsorted(cdf, u, right=True))
+
+
 def accept_tokens(
     proposal: list[int],
     draft_probs: Tensor,
@@ -50,10 +60,10 @@ def accept_tokens(
             continue
         # Rejected: sample from where the target has more probability than the draft.
         residual = (target_probs[i] - draft_probs[i]).clamp(min=0)
-        accepted.append(int(torch.multinomial(residual, 1, generator=generator)))
+        accepted.append(draw(residual, generator))
         return accepted
     # Everything accepted: the target's last row gives one extra token for free.
-    accepted.append(int(torch.multinomial(target_probs[-1], 1, generator=generator)))
+    accepted.append(draw(target_probs[-1], generator))
     return accepted
 
 
@@ -101,7 +111,7 @@ def speculative_generate(
             logits = forward(draft, draft_cache, context, draft_cached, rows=1)
             draft_cached = len(context)
             q = next_token_probs(logits[0], params, context)
-            proposal.append(int(torch.multinomial(q, 1, generator=generator)))
+            proposal.append(draw(q, generator))
             draft_probs.append(q)
 
         # 2. The target scores all of them in one forward pass.
