@@ -1,5 +1,5 @@
 {
-  "commit": "85a7216",
+  "commit": "f07ab43",
   "device": "Tesla T4",
   "num_requests": 32,
   "max_tokens": 128,
@@ -7,26 +7,26 @@
     {
       "concurrency": 1,
       "tokens_per_s": 33.4,
-      "ttft_ms_p50": 33.6,
-      "ttft_ms_p95": 36.5,
-      "latency_s_p50": 3.83,
-      "latency_s_p95": 3.91
+      "ttft_ms_p50": 33.2,
+      "ttft_ms_p95": 34.9,
+      "latency_s_p50": 3.84,
+      "latency_s_p95": 3.87
     },
     {
       "concurrency": 4,
-      "tokens_per_s": 126.4,
-      "ttft_ms_p50": 68.8,
-      "ttft_ms_p95": 118.1,
-      "latency_s_p50": 4.03,
-      "latency_s_p95": 4.15
+      "tokens_per_s": 127.7,
+      "ttft_ms_p50": 76.0,
+      "ttft_ms_p95": 106.5,
+      "latency_s_p50": 4.01,
+      "latency_s_p95": 4.06
     },
     {
       "concurrency": 16,
-      "tokens_per_s": 455.8,
-      "ttft_ms_p50": 89.5,
-      "ttft_ms_p95": 99.2,
-      "latency_s_p50": 4.49,
-      "latency_s_p95": 4.53
+      "tokens_per_s": 462.3,
+      "ttft_ms_p50": 106.5,
+      "ttft_ms_p95": 112.0,
+      "latency_s_p50": 4.43,
+      "latency_s_p95": 4.46
     }
   ]
 }
