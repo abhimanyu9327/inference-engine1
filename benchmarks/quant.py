@@ -35,6 +35,14 @@ def decode_rate(model, tokenizer, new_tokens, repeats):
     return round(new_tokens / statistics.median(times), 2)
 
 
+def fp16_mib(model_dir, bits, group_size):
+    # Memory only: the same weights stored in float16 (what the GPU runs), as a second baseline.
+    model = load_model(model_dir, torch.float16)
+    if bits:
+        quantize_model(model, bits, group_size)
+    return round(model_bytes(model) / 2**20, 1)
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--model", default="Qwen/Qwen2.5-0.5B-Instruct")
@@ -57,6 +65,7 @@ def main():
             "weights": f"int{bits}" if bits else "float32",
             "group_size": group_size,
             "memory_mib": round(model_bytes(model) / 2**20, 1),
+            "memory_mib_fp16": fp16_mib(model_dir, bits, group_size),
             "perplexity": round(perplexity(model, eval_ids, window=512), 3),
             "tokens_per_s": decode_rate(model, tokenizer, args.new_tokens, args.repeats),
         }
