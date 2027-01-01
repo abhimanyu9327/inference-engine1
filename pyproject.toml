@@ -4,15 +4,18 @@ version = "0.1.0"
 description = "LLM inference engine for Qwen2.5 written from scratch in PyTorch"
 requires-python = ">=3.11"
 dependencies = [
+    "fastapi>=0.170.9",
     "huggingface-hub>=2.7.0",
     "pyarrow>=27.0.0",
     "safetensors>=0.8.0",
     "torch>=2.15.0",
     "transformers>=5.27.1",
+    "uvicorn>=0.58.0",
 ]
 
 [project.scripts]
 infer = "infer.cli:main"
+infer-server = "infer.server:main"
 
 [build-system]
 requires = ["hatchling"]
@@ -27,6 +30,7 @@ select = ["E", "F", "I", "UP", "B", "SIM"]
 
 [dependency-groups]
 dev = [
+    "httpx>=0.29.0",
     "pytest>=9.2.0",
     "ruff>=0.17.7",
 ]
