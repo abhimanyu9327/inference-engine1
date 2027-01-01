@@ -1,9 +1,14 @@
+from typing import TYPE_CHECKING
+
 import torch
 import torch.nn.functional as F
 from torch import Tensor, nn
 
 from infer.config import ModelConfig
-from infer.kv_cache import KVCache
+
+if TYPE_CHECKING:
+    from infer.kv_cache import KVCache
+    from infer.paged import PagedBatch
 
 
 class RMSNorm(nn.Module):
@@ -37,6 +42,23 @@ def apply_rope(x: Tensor, cos: Tensor, sin: Tensor) -> Tensor:
     return x * cos[:, None, :] + rotated * sin[:, None, :]
 
 
+def attention(q: Tensor, k: Tensor, v: Tensor, mask: Tensor) -> Tensor:
+    """Grouped-query attention on [..., tokens, heads, head_dim] tensors.
+
+    mask[..., i, j] is True when query i may attend to key j.
+    """
+    # Each K/V head is shared by num_heads // num_kv_heads query heads; enable_gqa handles that
+    # inside the kernel instead of copying K and V once per query head.
+    out = F.scaled_dot_product_attention(
+        q.transpose(-3, -2),
+        k.transpose(-3, -2),
+        v.transpose(-3, -2),
+        attn_mask=mask.unsqueeze(-3),
+        enable_gqa=True,
+    )
+    return out.transpose(-3, -2)
+
+
 class Attention(nn.Module):
     def __init__(self, config: ModelConfig, layer_idx: int):
         super().__init__()
@@ -53,7 +75,12 @@ class Attention(nn.Module):
         self.o_proj = nn.Linear(q_dim, config.hidden_size, bias=False)
 
     def forward(
-        self, x: Tensor, cos: Tensor, sin: Tensor, mask: Tensor, cache: KVCache | None
+        self,
+        x: Tensor,
+        cos: Tensor,
+        sin: Tensor,
+        mask: Tensor | None,
+        cache: "KVCache | PagedBatch | None",
     ) -> Tensor:
         n = x.shape[0]
         q = self.q_proj(x).view(n, self.num_heads, self.head_dim)
@@ -62,18 +89,9 @@ class Attention(nn.Module):
         q = apply_rope(q, cos, sin)
         k = apply_rope(k, cos, sin)
         if cache is not None:
-            # Store this step's keys/values and attend over everything cached so far.
-            k, v = cache.update(self.layer_idx, k, v)
-
-        # Grouped-query attention: each K/V head is shared by num_heads // num_kv_heads query heads.
-        group = self.num_heads // self.num_kv_heads
-        k = k.repeat_interleave(group, dim=1)
-        v = v.repeat_interleave(group, dim=1)
-
-        out = F.scaled_dot_product_attention(
-            q.transpose(0, 1), k.transpose(0, 1), v.transpose(0, 1), attn_mask=mask
-        )
-        return self.o_proj(out.transpose(0, 1).reshape(n, -1))
+            # The cache stores this step's keys/values and attends over everything cached so far.
+            return self.o_proj(cache.attend(self.layer_idx, q, k, v).reshape(n, -1))
+        return self.o_proj(attention(q, k, v, mask).reshape(n, -1))
 
 
 class MLP(nn.Module):
@@ -96,7 +114,12 @@ class DecoderLayer(nn.Module):
         self.mlp = MLP(config)
 
     def forward(
-        self, x: Tensor, cos: Tensor, sin: Tensor, mask: Tensor, cache: KVCache | None
+        self,
+        x: Tensor,
+        cos: Tensor,
+        sin: Tensor,
+        mask: Tensor | None,
+        cache: "KVCache | PagedBatch | None",
     ) -> Tensor:
         x = x + self.self_attn(self.input_layernorm(x), cos, sin, mask, cache)
         return x + self.mlp(self.post_attention_layernorm(x))
@@ -120,7 +143,7 @@ class Transformer(nn.Module):
         input_ids: Tensor,
         positions: Tensor,
         logits_at: Tensor | None = None,
-        cache: KVCache | None = None,
+        cache: "KVCache | PagedBatch | None" = None,
     ) -> Tensor:
         x = self.embed_tokens(input_ids)
         cos, sin = rope_cos_sin(positions, self.config.head_dim, self.config.rope_theta, x.dtype)
@@ -128,7 +151,9 @@ class Transformer(nn.Module):
             # mask[i, j] is True when token i may attend to token j: only itself and earlier tokens.
             mask = positions[None, :] <= positions[:, None]
         else:
-            mask = cache.begin_forward(positions)
+            # The cache knows which of its keys each new token may see and keeps its own mask.
+            cache.begin_forward(positions)
+            mask = None
 
         for layer in self.layers:
             x = layer(x, cos, sin, mask, cache)

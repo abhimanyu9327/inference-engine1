@@ -2,9 +2,11 @@ from collections import deque
 from dataclasses import dataclass
 
 import torch
+import torch.nn.functional as F
 from torch import Tensor
 
 from infer.config import ModelConfig
+from infer.model import attention
 
 
 class PagedKVCache:
@@ -51,35 +53,62 @@ class SeqSlice:
     end: int
 
 
-class PagedBatch:
-    """Several sequences packed into one forward pass, each with its own block table.
+@dataclass
+class AttentionGroup:
+    rows: Tensor  # where this group's new tokens sit in the packed batch
+    read_slots: Tensor  # [sequences, keys]: cache slots of each sequence's keys
+    mask: Tensor  # [sequences, new tokens, keys]
 
-    The new tokens of all sequences are concatenated; a token attends only to keys of its own
-    sequence at positions up to its own.
+
+class PagedBatch:
+    """Several sequences in one forward pass, each with its own block table.
+
+    The new tokens of all sequences arrive concatenated. Attention runs once per group of
+    sequences with the same number of new tokens (so all decoding sequences form one group), on
+    a [sequences, tokens, ...] batch where each sequence reads only its own keys. One attention
+    call over every key with a mask would score each token against all other sequences too, and
+    a single padded batch would pad every decoding sequence to the length of a new prompt.
     """
 
     def __init__(self, cache: PagedKVCache, seqs: list[SeqSlice]):
         self.cache = cache
-        write, read, query_seq, key_seq, key_pos = [], [], [], [], []
-        for i, s in enumerate(seqs):
-            write.append(cache.slots(s.block_table, s.start, s.end))
-            read.append(cache.slots(s.block_table, 0, s.end))
-            query_seq.append(torch.full((s.end - s.start,), i))
-            key_seq.append(torch.full((s.end,), i))
-            key_pos.append(torch.arange(s.end))
         device = cache.k.device
-        self.write_slots = torch.cat(write).to(device)
-        self.read_slots = torch.cat(read).to(device)
-        self.query_seq = torch.cat(query_seq).to(device)
-        self.key_seq = torch.cat(key_seq).to(device)
-        self.key_pos = torch.cat(key_pos).to(device)
+        slots = [cache.slots(s.block_table, s.start, s.end) for s in seqs]
+        self.write_slots = torch.cat(slots).to(device)
 
-    def begin_forward(self, positions: Tensor) -> Tensor:
-        same_seq = self.query_seq[:, None] == self.key_seq[None, :]
-        causal = self.key_pos[None, :] <= positions[:, None]
-        return same_seq & causal
+        by_length: dict[int, list[int]] = {}
+        for i, s in enumerate(seqs):
+            by_length.setdefault(s.end - s.start, []).append(i)
+        offsets = [0]
+        for s in seqs:
+            offsets.append(offsets[-1] + s.end - s.start)
 
-    def update(self, layer: int, k: Tensor, v: Tensor) -> tuple[Tensor, Tensor]:
+        self.groups = []
+        for n, members in by_length.items():
+            group = [seqs[i] for i in members]
+            num_keys = max(s.end for s in group)
+            rows = torch.cat([torch.arange(offsets[i], offsets[i] + n) for i in members])
+            # Shorter sequences are padded with slot 0; the mask never lets a query reach it.
+            read = [
+                F.pad(cache.slots(s.block_table, 0, s.end), (0, num_keys - s.end)) for s in group
+            ]
+            query_pos = torch.tensor([s.start for s in group])[:, None] + torch.arange(n)
+            mask = torch.arange(num_keys) <= query_pos[..., None]
+            self.groups.append(
+                AttentionGroup(rows.to(device), torch.stack(read).to(device), mask.to(device))
+            )
+
+    def begin_forward(self, positions: Tensor) -> None:
+        # The masks depend only on the sequence slices, so __init__ already built them.
+        pass
+
+    def attend(self, layer: int, q: Tensor, k: Tensor, v: Tensor) -> Tensor:
         self.cache.k[layer, self.write_slots] = k
         self.cache.v[layer, self.write_slots] = v
-        return self.cache.k[layer, self.read_slots], self.cache.v[layer, self.read_slots]
+        out = torch.empty_like(q)
+        for g in self.groups:
+            keys = self.cache.k[layer, g.read_slots]
+            values = self.cache.v[layer, g.read_slots]
+            group_q = q[g.rows].view(*g.mask.shape[:2], *q.shape[1:])
+            out[g.rows] = attention(group_q, keys, values, g.mask).flatten(0, 1)
+        return out
