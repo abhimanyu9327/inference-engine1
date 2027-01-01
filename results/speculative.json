@@ -1,5 +1,5 @@
 {
-  "commit": "000ca8e",
+  "commit": "f6b4f92",
   "device": "Tesla T4",
   "torch": "2.11.0+cu130",
   "dtype": "float16",
@@ -10,57 +10,57 @@
   "rows": [
     {
       "prompt": "def fibonacci(n):",
-      "target_only_tokens_per_s": 23.41,
+      "target_only_tokens_per_s": 23.87,
       "k2": {
-        "tokens_per_s": 23.28,
+        "tokens_per_s": 26.14,
         "acceptance": 0.891,
         "matches_target_only": true
       },
       "k4": {
-        "tokens_per_s": 21.09,
+        "tokens_per_s": 24.06,
         "acceptance": 0.766,
         "matches_target_only": true
       },
       "k6": {
-        "tokens_per_s": 18.73,
+        "tokens_per_s": 21.86,
         "acceptance": 0.718,
         "matches_target_only": true
       }
     },
     {
       "prompt": "Write a short story about a robot.",
-      "target_only_tokens_per_s": 23.52,
+      "target_only_tokens_per_s": 23.36,
       "k2": {
-        "tokens_per_s": 19.54,
+        "tokens_per_s": 21.92,
         "acceptance": 0.679,
         "matches_target_only": true
       },
       "k4": {
-        "tokens_per_s": 15.04,
+        "tokens_per_s": 16.98,
         "acceptance": 0.457,
         "matches_target_only": true
       },
       "k6": {
-        "tokens_per_s": 12.54,
+        "tokens_per_s": 14.39,
         "acceptance": 0.392,
         "matches_target_only": true
       }
     },
     {
       "prompt": "The history of the printing press",
-      "target_only_tokens_per_s": 23.71,
+      "target_only_tokens_per_s": 23.3,
       "k2": {
-        "tokens_per_s": 19.86,
+        "tokens_per_s": 22.88,
         "acceptance": 0.685,
         "matches_target_only": false
       },
       "k4": {
-        "tokens_per_s": 17.34,
+        "tokens_per_s": 19.78,
         "acceptance": 0.55,
         "matches_target_only": true
       },
       "k6": {
-        "tokens_per_s": 15.49,
+        "tokens_per_s": 17.89,
         "acceptance": 0.5,
         "matches_target_only": true
       }
