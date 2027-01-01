@@ -1,0 +1,52 @@
+{
+  "commit": "3982e7c",
+  "device": "Tesla T4",
+  "torch": "2.11.0+cu130",
+  "dtype": "float16",
+  "num_requests": 16,
+  "prompt_len": 128,
+  "new_tokens": 128,
+  "repeats": 3,
+  "rows": [
+    {
+      "name": "sequential generate()",
+      "max_num_seqs": null,
+      "tokens_per_s": 32.7,
+      "total_s": [
+        62.611,
+        62.555,
+        62.175
+      ]
+    },
+    {
+      "name": "engine, max_num_seqs=1",
+      "max_num_seqs": 1,
+      "tokens_per_s": 31.8,
+      "total_s": [
+        65.057,
+        64.47,
+        63.978
+      ]
+    },
+    {
+      "name": "engine, max_num_seqs=4",
+      "max_num_seqs": 4,
+      "tokens_per_s": 122.3,
+      "total_s": [
+        16.75,
+        16.785,
+        16.607
+      ]
+    },
+    {
+      "name": "engine, max_num_seqs=16",
+      "max_num_seqs": 16,
+      "tokens_per_s": 397.4,
+      "total_s": [
+        5.153,
+        5.107,
+        5.154
+      ]
+    }
+  ]
+}
