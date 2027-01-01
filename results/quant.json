@@ -1,5 +1,5 @@
 {
-  "commit": "a5c2a04",
+  "commit": "419c0b6",
   "device": "cpu",
   "machine": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
   "torch": "2.15.0",
@@ -13,29 +13,33 @@
       "weights": "float32",
       "group_size": null,
       "memory_mib": 1884.6,
+      "memory_mib_fp16": 942.3,
       "perplexity": 22.011,
-      "tokens_per_s": 28.98
+      "tokens_per_s": 29.55
     },
     {
       "weights": "int8",
       "group_size": 128,
       "memory_mib": 871.5,
+      "memory_mib_fp16": 606.4,
       "perplexity": 21.973,
-      "tokens_per_s": 7.73
+      "tokens_per_s": 8.28
     },
     {
       "weights": "int4",
       "group_size": 128,
       "memory_mib": 700.9,
+      "memory_mib_fp16": 435.7,
       "perplexity": 31.318,
-      "tokens_per_s": 4.51
+      "tokens_per_s": 4.84
     },
     {
       "weights": "int4",
       "group_size": 32,
       "memory_mib": 732.9,
+      "memory_mib_fp16": 451.7,
       "perplexity": 26.499,
-      "tokens_per_s": 4.37
+      "tokens_per_s": 4.61
     }
   ]
 }
